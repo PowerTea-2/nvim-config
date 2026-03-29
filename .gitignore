@@ -1,0 +1,8 @@
+lazy-lock.json
+*.log
+*.tmp
+*.swp
+node_modules/
+plugin/
+pack/
+.cache/
