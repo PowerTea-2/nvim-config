@@ -1,17 +1,17 @@
-return {
-  {
-    "stevearc/overseer.nvim",
-    cmd = { "OverseerRun", "OverseerToggle", "OverseerOpen" },
-    config = function()
-      require("overseer").setup({
-        task_list = {
-          direction = "bottom",
-          min_height = 25,
-        },
-      })
+-- ── Task runner (overseer.nvim) ───────────────────────────────────────────────
 
-      vim.keymap.set("n", "<leader>rr", "<cmd>OverseerRun<CR>", { desc = "Run task" })
-      vim.keymap.set("n", "<leader>rt", "<cmd>OverseerToggle<CR>", { desc = "Toggle task list" })
-    end,
-  },
+return {
+	{
+		"stevearc/overseer.nvim",
+		cmd = { "OverseerRun", "OverseerToggle", "OverseerOpen", "OverseerShell" },
+		keys = {
+			{ "<leader>rr", "<Cmd>OverseerRun<CR>", desc = "Run task" },
+			{ "<leader>rt", "<Cmd>OverseerToggle<CR>", desc = "Toggle task list" },
+		},
+		---@module "overseer"
+		---@type overseer.SetupOpts
+		opts = {
+			task_list = { direction = "bottom" },
+		},
+	},
 }

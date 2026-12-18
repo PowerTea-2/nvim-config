@@ -1,96 +1,30 @@
--- Faster Lua module loading
-pcall(vim.loader.enable)
+-- ╭─────────────────────────────────────────────────────────────────────────╮
+-- │              NEOVIM 0.12  ·  VOID MONO EDITION                          │
+-- │     grayscale canvas · luminance hierarchy · muted semantic tints       │
+-- ╰─────────────────────────────────────────────────────────────────────────╯
+--
+--  init.lua               entry point (this file)
+--  colors/void-mono.lua   monochrome colorscheme (dark + light, strict mode)
+--  lua/core/*             options, keymaps, autocmds, commands, lsp, neovide
+--  lua/plugins/*          lazy.nvim specs, one file per area
 
--- Avoid netrw overhead
-vim.g.loaded_netrw = 1
-vim.g.loaded_netrwPlugin = 1
-
-
-
-vim.schedule(function()
-	-- Preload telescope to make it instantly available
-	require("telescope")
-end)
-
-vim.schedule(function()
-	require("nvim-tree")
-end)
-
--- Bootstrap lazy.nvim
-local lazypath = vim.fn.stdpath("data") .. "/lazy/lazy.nvim"
-if not vim.loop.fs_stat(lazypath) then
-	vim.fn.system({
-		"git",
-		"clone",
-		"--filter=blob:none",
-		"https://github.com/folke/lazy.nvim.git",
-		"--branch=stable",
-		lazypath,
-	})
-end
-vim.opt.rtp:prepend(lazypath)
+-- Byte-compile and cache Lua modules
+vim.loader.enable()
 
 vim.g.mapleader = " "
-local map = vim.keymap.set
+vim.g.maplocalleader = " "
 
-map("n", "<leader>ff", function()
-	require("telescope.builtin").find_files()
-end, { desc = "Find files" })
-
-map("n", "<leader>fg", function()
-	require("telescope.builtin").live_grep()
-end, { desc = "Search text" })
-
-map("n", "<leader>fb", function()
-	require("telescope.builtin").buffers()
-end, { desc = "Find buffers" })
+-- nvim-tree replaces netrw
+vim.g.loaded_netrw = 1
+vim.g.loaded_netrwPlugin = 1
 
 require("core.options")
 require("core.keymaps")
 require("core.autocmds")
+require("core.commands")
+require("core.lsp")
+require("core.neovide")
 
-require("lazy").setup({
-	spec = {
-		{ import = "plugins" },
-	},
+vim.cmd.colorscheme("void-mono")
 
-	defaults = {
-		lazy = true,
-	},
-
-	checker = {
-		enabled = false,
-		notify = false,
-	},
-
-	change_detection = {
-		enabled = true,
-		notify = false,
-	},
-
-	install = {
-		missing = true,
-		colorscheme = { "catppuccin" },
-	},
-
-	performance = {
-		cache = {
-			enabled = true,
-		},
-		rtp = {
-			reset = true,
-			disabled_plugins = {
-				"gzip",
-				"tarPlugin",
-				"tohtml",
-				"tutor",
-				"zipPlugin",
-				"netrwPlugin",
-			},
-		},
-	},
-
-	ui = {
-		border = "single",
-	},
-})
+require("core.lazy")

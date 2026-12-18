@@ -1,78 +1,71 @@
+-- ── LSP ──────────────────────────────────────────────────────────────────────
+-- Servers use the native vim.lsp.config/enable API (0.11+). Keymaps,
+-- diagnostics and inlay hints live in core/lsp.lua. mason-lspconfig also
+-- auto-enables any other server installed through :Mason.
+
+local servers = { "lua_ls", "rust_analyzer" }
+
 return {
 	{
 		"neovim/nvim-lspconfig",
+		event = { "BufReadPre", "BufNewFile" },
 		dependencies = {
-			"williamboman/mason.nvim",
-			"williamboman/mason-lspconfig.nvim",
+			"mason-org/mason.nvim",
+			"mason-org/mason-lspconfig.nvim",
+			"saghen/blink.cmp",
 		},
 		config = function()
-			local lspconfig = require("lspconfig")
-			local mason = require("mason")
-			local mason_lsp = require("mason-lspconfig")
-
-			-- Setup Mason
-			mason.setup()
-
-			-- Ensure LSP servers are installed
-			mason_lsp.setup({
-				ensure_installed = { "rust_analyzer" },
+			vim.lsp.config("*", {
+				capabilities = require("blink.cmp").get_lsp_capabilities(),
 			})
 
-			-- Setup each server
-			local border_opts = { border = "single" }
-			local on_attach = function(client, bufnr)
-				-- Add keymaps for LSP inside on_attach
-				local opts = { buffer = bufnr, silent = true }
-				vim.keymap.set("n", "K", vim.lsp.buf.hover, vim.tbl_extend("force", opts, { desc = "LSP hover" }))
-				vim.keymap.set(
-					"n",
-					"gd",
-					vim.lsp.buf.definition,
-					vim.tbl_extend("force", opts, { desc = "Go to definition" })
-				)
-				vim.keymap.set(
-					"n",
-					"gr",
-					vim.lsp.buf.references,
-					vim.tbl_extend("force", opts, { desc = "References" })
-				)
-				vim.keymap.set(
-					"n",
-					"gi",
-					vim.lsp.buf.implementation,
-					vim.tbl_extend("force", opts, { desc = "Implementation" })
-				)
-				vim.keymap.set(
-					"n",
-					"<leader>rn",
-					vim.lsp.buf.rename,
-					vim.tbl_extend("force", opts, { desc = "Rename symbol" })
-				)
-				vim.keymap.set(
-					"n",
-					"<leader>ca",
-					vim.lsp.buf.code_action,
-					vim.tbl_extend("force", opts, { desc = "Code action" })
-				)
-				vim.keymap.set(
-					"n",
-					"<leader>ld",
-					vim.diagnostic.open_float,
-					vim.tbl_extend("force", opts, { desc = "Line diagnostics" })
-				)
-			end
-
-			-- Instead of setup_handlers (deprecated), loop over installed servers:
-			local servers = mason_lsp.get_installed_servers()
-			for _, server in ipairs(servers) do
-				lspconfig[server].setup({
-					on_attach = on_attach,
-					handlers = {
-						["textDocument/hover"] = vim.lsp.with(vim.lsp.handlers.hover, border_opts),
-						["textDocument/signatureHelp"] = vim.lsp.with(vim.lsp.handlers.signature_help, border_opts),
+			vim.lsp.config("lua_ls", {
+				settings = {
+					Lua = {
+						completion = { callSnippet = "Replace" },
+						diagnostics = { globals = { "vim" } },
+						hint = { enable = true, arrayIndex = "Disable", setType = true },
+						workspace = { checkThirdParty = false },
+						telemetry = { enable = false },
 					},
+				},
+			})
+
+			vim.lsp.enable(servers)
+
+			-- mason-lspconfig pulls in Mason's installer (~10ms) to check
+			-- ensure_installed: run it after the first screen when starting with a file.
+			local function mason_lspconfig()
+				require("mason-lspconfig").setup({ ensure_installed = servers })
+			end
+			if vim.v.vim_did_enter == 1 then
+				mason_lspconfig()
+			else
+				vim.api.nvim_create_autocmd("VimEnter", {
+					once = true,
+					callback = function()
+						vim.schedule(mason_lspconfig)
+					end,
 				})
 			end
 		end,
+	},
+
+	{
+		"mason-org/mason.nvim",
+		cmd = { "Mason", "MasonInstall", "MasonUpdate", "MasonLog" },
+		build = ":MasonUpdate",
+		opts = { ui = { border = "single" } },
+	},
+
+	{
+		"folke/lazydev.nvim",
+		ft = "lua",
+		opts = {
+			library = {
+				{ path = "${3rd}/luv/library", words = { "vim%.uv" } },
+				{ path = "snacks.nvim", words = { "Snacks" } },
+			},
+		},
 	},
 }
