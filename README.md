@@ -1,29 +1,112 @@
 # Neovim · VOID MONO
 
-Neovim 0.12 config: monochrome theme, lazy-loaded plugins, LSP + completion + formatting + debugging.
+Neovim 0.12+ config (tested on 0.12.7 and 0.13.0): monochrome theme, lazy-loaded plugins, LSP + completion + formatting + debugging.
 
-## Requirements
+## Install
 
-- Neovim **0.12+**, git
-- Nerd Font **v3** (icons)
-- `rg` (telescope), `make` (telescope-fzf-native, optional)
-- `tree-sitter` CLI **0.26.1+** and a C compiler: nvim-treesitter (`main` branch) builds parsers with them.
-  Without them only Neovim's bundled parsers are used (c, lua, markdown, query, vim, vimdoc).
-- Optional: `lazygit`, a clipboard tool (`wl-clipboard` / `xclip`), formatters `stylua` `rustfmt` `prettier`
+### 1. Dependencies
 
-NixOS: `environment.systemPackages = with pkgs; [ tree-sitter gcc gnumake ripgrep lazygit wl-clipboard ];`
+| Needed | For |
+| --- | --- |
+| Neovim **0.12+**, git | everything |
+| C compiler, `make` | treesitter parsers, telescope-fzf-native |
+| `tree-sitter` CLI **0.26.1+** | building parsers (without it only Neovim's bundled c, lua, markdown, query, vim, vimdoc) |
+| `ripgrep` | file and text search |
+| Nerd Font **v3**, set in your terminal | icons |
+| `lazygit`, `wl-clipboard` (Wayland) or `xclip` (X11) | optional: `<leader>gl`, system clipboard |
 
-## Install / upgrade
+**NixOS**: add to `/etc/nixos/configuration.nix`
+
+```nix
+environment.systemPackages = with pkgs; [
+  neovim git gcc gnumake tree-sitter ripgrep lazygit wl-clipboard
+];
+fonts.packages = [ pkgs.nerd-fonts.jetbrains-mono ];
+programs.nix-ld.enable = true; # lets Mason's prebuilt language servers run
+```
 
 ```bash
-cp -a ~/.config/nvim ~/.config/nvim.bak-$(date +%F)
+sudo nixos-rebuild switch
+```
+
+**Arch**
+
+```bash
+sudo pacman -S --needed neovim git base-devel tree-sitter-cli ripgrep lazygit wl-clipboard ttf-jetbrains-mono-nerd
+```
+
+**macOS**
+
+```bash
+brew install neovim git tree-sitter-cli ripgrep lazygit
+brew install --cask font-jetbrains-mono-nerd-font
+```
+
+**Debian / Ubuntu**: distro Neovim is too old, so Neovim and tree-sitter come from their official releases
+
+```bash
+sudo apt install git build-essential ripgrep wl-clipboard curl
+curl -LO https://github.com/neovim/neovim/releases/latest/download/nvim-linux-x86_64.tar.gz
+sudo rm -rf /opt/nvim-linux-x86_64 && sudo tar -C /opt -xzf nvim-linux-x86_64.tar.gz
+sudo ln -sf /opt/nvim-linux-x86_64/bin/nvim /usr/local/bin/nvim
+curl -L https://github.com/tree-sitter/tree-sitter/releases/latest/download/tree-sitter-linux-x64.gz | gunzip > tree-sitter
+sudo install -m 755 tree-sitter /usr/local/bin/tree-sitter && rm tree-sitter
+mkdir -p ~/.local/share/fonts
+curl -L https://github.com/ryanoasis/nerd-fonts/releases/latest/download/JetBrainsMono.tar.xz | tar -xJ -C ~/.local/share/fonts
+fc-cache -f
+```
+
+Check versions:
+
+```bash
+nvim --version | head -1
+tree-sitter --version
+```
+
+### 2. Config
+
+```bash
+mv ~/.config/nvim ~/.config/nvim.bak-$(date +%F)
+rm -rf ~/.local/share/nvim/lazy/nvim-treesitter
 git clone https://github.com/PowerTea-2/nvim-config ~/.config/nvim
+nvim --headless "+Lazy! sync" +qa
 nvim
 ```
 
-lazy.nvim bootstraps itself, installs plugins and builds parsers on first start; Mason installs `lua_ls` and
-`rust_analyzer`. Coming from the previous single-file config, run `:Lazy sync` once: it moves nvim-treesitter to
-`main` and removes dracula, nvim-notify, dressing, fidget, indent-blankline and nvim-web-devicons.
+- The `mv` keeps the old config. Skip it if `~/.config/nvim` does not exist.
+- The `rm` drops an old nvim-treesitter checkout so it is re-cloned on the `main` branch. Safe on a fresh install.
+- `Lazy! sync` installs the plugins and removes the old config's leftovers (dracula, nvim-notify, dressing, fidget,
+  indent-blankline, nvim-web-devicons).
+- On the first interactive start, parsers build and Mason installs `lua_ls` and `rust_analyzer` in the background.
+  Wait for the notifications, then restart.
+
+### 3. Optional
+
+Formatters used on save (prettier needs Node.js):
+
+```vim
+:MasonInstall stylua prettier
+```
+
+```bash
+rustup component add rustfmt
+```
+
+Health check:
+
+```vim
+:checkhealth vim.lsp nvim-treesitter snacks
+```
+
+## Update
+
+```bash
+git -C ~/.config/nvim pull
+nvim --headless "+Lazy! sync" +qa
+```
+
+First update from the catppuccin-era version of this repo: run `rm -rf ~/.local/share/nvim/lazy/nvim-treesitter`
+before the sync. Parsers built by the old `master` branch stay in that folder and clash with `main`.
 
 ## Layout
 
